@@ -14,32 +14,149 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-function generateKeywords(): Keyword[] {
-  const keywords = [
-    { keyword: "wireless earbuds", category: "Electronics" },
-    { keyword: "bluetooth headphones", category: "Electronics" },
-    { keyword: "noise cancelling headphones", category: "Electronics" },
-    { keyword: "running shoes men", category: "Footwear" },
-    { keyword: "trail running shoes", category: "Footwear" },
-    { keyword: "protein powder", category: "Health" },
-    { keyword: "yoga mat", category: "Fitness" },
-    { keyword: "resistance bands", category: "Fitness" },
-    { keyword: "water bottle stainless", category: "Kitchen" },
-    { keyword: "air fryer", category: "Kitchen" },
-    { keyword: "portable charger", category: "Electronics" },
-    { keyword: "laptop stand", category: "Office" },
-    { keyword: "standing desk", category: "Office" },
-    { keyword: "ergonomic mouse", category: "Office" },
-    { keyword: "skincare routine", category: "Beauty" },
-    { keyword: "vitamin c serum", category: "Beauty" },
-    { keyword: "face moisturizer", category: "Beauty" },
-    { keyword: "dog treats organic", category: "Pets" },
-    { keyword: "cat litter box", category: "Pets" },
-    { keyword: "smart watch fitness", category: "Electronics" },
-  ];
+const CATEGORY_KEYWORDS: Record<string, { keyword: string; subcategory: string }[]> = {
+  Electronics: [
+    { keyword: "wireless earbuds", subcategory: "Audio" },
+    { keyword: "bluetooth headphones", subcategory: "Audio" },
+    { keyword: "noise cancelling headphones", subcategory: "Audio" },
+    { keyword: "portable charger 20000mah", subcategory: "Accessories" },
+    { keyword: "usb c hub adapter", subcategory: "Accessories" },
+    { keyword: "smart watch fitness", subcategory: "Wearables" },
+    { keyword: "wireless charging pad", subcategory: "Accessories" },
+    { keyword: "laptop stand adjustable", subcategory: "Accessories" },
+    { keyword: "mechanical keyboard", subcategory: "Peripherals" },
+    { keyword: "gaming mouse wireless", subcategory: "Peripherals" },
+    { keyword: "4k webcam streaming", subcategory: "Peripherals" },
+    { keyword: "bluetooth speaker waterproof", subcategory: "Audio" },
+    { keyword: "tablet stand holder", subcategory: "Accessories" },
+    { keyword: "fast charger iphone", subcategory: "Accessories" },
+    { keyword: "smart home hub", subcategory: "Smart Home" },
+    { keyword: "ring doorbell camera", subcategory: "Smart Home" },
+    { keyword: "wireless mouse ergonomic", subcategory: "Peripherals" },
+    { keyword: "hdmi cable 4k", subcategory: "Cables" },
+    { keyword: "power strip surge protector", subcategory: "Accessories" },
+    { keyword: "monitor arm desk mount", subcategory: "Accessories" },
+  ],
+  "Health & Fitness": [
+    { keyword: "protein powder whey", subcategory: "Supplements" },
+    { keyword: "creatine monohydrate", subcategory: "Supplements" },
+    { keyword: "pre workout supplement", subcategory: "Supplements" },
+    { keyword: "yoga mat thick", subcategory: "Equipment" },
+    { keyword: "resistance bands set", subcategory: "Equipment" },
+    { keyword: "adjustable dumbbells", subcategory: "Equipment" },
+    { keyword: "foam roller muscle", subcategory: "Recovery" },
+    { keyword: "massage gun deep tissue", subcategory: "Recovery" },
+    { keyword: "fitness tracker watch", subcategory: "Wearables" },
+    { keyword: "jump rope weighted", subcategory: "Equipment" },
+    { keyword: "kettlebell adjustable", subcategory: "Equipment" },
+    { keyword: "pull up bar doorway", subcategory: "Equipment" },
+    { keyword: "water bottle stainless", subcategory: "Hydration" },
+    { keyword: "electrolyte powder", subcategory: "Supplements" },
+    { keyword: "collagen peptides powder", subcategory: "Supplements" },
+    { keyword: "running shoes cushioned", subcategory: "Footwear" },
+    { keyword: "compression socks running", subcategory: "Apparel" },
+    { keyword: "gym bag duffle", subcategory: "Accessories" },
+    { keyword: "blender bottle shaker", subcategory: "Hydration" },
+    { keyword: "ab roller wheel", subcategory: "Equipment" },
+  ],
+  "Home & Kitchen": [
+    { keyword: "air fryer large capacity", subcategory: "Appliances" },
+    { keyword: "instant pot pressure cooker", subcategory: "Appliances" },
+    { keyword: "coffee maker drip", subcategory: "Appliances" },
+    { keyword: "nonstick pan set", subcategory: "Cookware" },
+    { keyword: "knife set kitchen block", subcategory: "Cutlery" },
+    { keyword: "vacuum cleaner cordless", subcategory: "Cleaning" },
+    { keyword: "robot vacuum mop", subcategory: "Cleaning" },
+    { keyword: "bed sheets queen", subcategory: "Bedding" },
+    { keyword: "memory foam pillow", subcategory: "Bedding" },
+    { keyword: "shower curtain liner", subcategory: "Bath" },
+    { keyword: "storage containers food", subcategory: "Organization" },
+    { keyword: "cutting board bamboo", subcategory: "Cutlery" },
+    { keyword: "blender smoothie maker", subcategory: "Appliances" },
+    { keyword: "toaster oven countertop", subcategory: "Appliances" },
+    { keyword: "dish drying rack", subcategory: "Organization" },
+    { keyword: "trash can touchless", subcategory: "Organization" },
+    { keyword: "laundry detergent pods", subcategory: "Cleaning" },
+    { keyword: "candle scented soy", subcategory: "Decor" },
+    { keyword: "throw blanket couch", subcategory: "Decor" },
+    { keyword: "wall shelves floating", subcategory: "Decor" },
+  ],
+  "Beauty & Personal Care": [
+    { keyword: "vitamin c serum face", subcategory: "Skincare" },
+    { keyword: "retinol cream anti aging", subcategory: "Skincare" },
+    { keyword: "hyaluronic acid serum", subcategory: "Skincare" },
+    { keyword: "sunscreen spf 50 face", subcategory: "Skincare" },
+    { keyword: "face moisturizer daily", subcategory: "Skincare" },
+    { keyword: "hair dryer professional", subcategory: "Hair Care" },
+    { keyword: "curling iron ceramic", subcategory: "Hair Care" },
+    { keyword: "dry shampoo spray", subcategory: "Hair Care" },
+    { keyword: "makeup brush set", subcategory: "Makeup" },
+    { keyword: "foundation full coverage", subcategory: "Makeup" },
+    { keyword: "mascara waterproof", subcategory: "Makeup" },
+    { keyword: "lip gloss set", subcategory: "Makeup" },
+    { keyword: "electric toothbrush sonic", subcategory: "Oral Care" },
+    { keyword: "teeth whitening strips", subcategory: "Oral Care" },
+    { keyword: "deodorant natural aluminum free", subcategory: "Body Care" },
+    { keyword: "body lotion moisturizing", subcategory: "Body Care" },
+    { keyword: "nail polish gel kit", subcategory: "Nails" },
+    { keyword: "face wash cleanser", subcategory: "Skincare" },
+    { keyword: "eye cream dark circles", subcategory: "Skincare" },
+    { keyword: "perfume women long lasting", subcategory: "Fragrance" },
+  ],
+  "Pets": [
+    { keyword: "dog food grain free", subcategory: "Dog Food" },
+    { keyword: "dog treats training", subcategory: "Dog Treats" },
+    { keyword: "dog bed orthopedic", subcategory: "Dog Beds" },
+    { keyword: "dog harness no pull", subcategory: "Dog Gear" },
+    { keyword: "dog toys indestructible", subcategory: "Dog Toys" },
+    { keyword: "cat litter clumping", subcategory: "Cat Litter" },
+    { keyword: "cat tree tower", subcategory: "Cat Furniture" },
+    { keyword: "cat food wet grain free", subcategory: "Cat Food" },
+    { keyword: "cat toys interactive", subcategory: "Cat Toys" },
+    { keyword: "pet camera treat dispenser", subcategory: "Tech" },
+    { keyword: "dog crate foldable", subcategory: "Dog Gear" },
+    { keyword: "flea tick prevention dog", subcategory: "Health" },
+    { keyword: "dog shampoo oatmeal", subcategory: "Grooming" },
+    { keyword: "cat scratching post", subcategory: "Cat Furniture" },
+    { keyword: "pet water fountain", subcategory: "Accessories" },
+    { keyword: "dog leash retractable", subcategory: "Dog Gear" },
+    { keyword: "puppy training pads", subcategory: "Training" },
+    { keyword: "fish tank starter kit", subcategory: "Aquarium" },
+    { keyword: "bird cage large", subcategory: "Bird" },
+    { keyword: "dog dental chews", subcategory: "Dog Treats" },
+  ],
+  "Office & School": [
+    { keyword: "standing desk electric", subcategory: "Desks" },
+    { keyword: "ergonomic office chair", subcategory: "Chairs" },
+    { keyword: "monitor riser stand", subcategory: "Accessories" },
+    { keyword: "desk organizer drawer", subcategory: "Organization" },
+    { keyword: "planner 2025 daily", subcategory: "Stationery" },
+    { keyword: "notebook spiral college", subcategory: "Stationery" },
+    { keyword: "pen set gel ink", subcategory: "Writing" },
+    { keyword: "highlighter set pastel", subcategory: "Writing" },
+    { keyword: "whiteboard magnetic", subcategory: "Boards" },
+    { keyword: "label maker machine", subcategory: "Organization" },
+    { keyword: "file folders hanging", subcategory: "Organization" },
+    { keyword: "desk lamp led adjustable", subcategory: "Lighting" },
+    { keyword: "backpack laptop 15 inch", subcategory: "Bags" },
+    { keyword: "printer wireless color", subcategory: "Equipment" },
+    { keyword: "paper shredder cross cut", subcategory: "Equipment" },
+    { keyword: "sticky notes bulk", subcategory: "Stationery" },
+    { keyword: "calculator scientific", subcategory: "Equipment" },
+    { keyword: "webcam hd 1080p", subcategory: "Tech" },
+    { keyword: "noise cancelling headset", subcategory: "Tech" },
+    { keyword: "cable management clips", subcategory: "Organization" },
+  ],
+};
 
-  return keywords.map(k => ({
-    ...k,
+const AVAILABLE_CATEGORIES = Object.keys(CATEGORY_KEYWORDS);
+
+function generateKeywords(category: string): Keyword[] {
+  const kwList = CATEGORY_KEYWORDS[category] || CATEGORY_KEYWORDS["Electronics"];
+
+  return kwList.map(k => ({
+    keyword: k.keyword,
+    category: k.subcategory,
     searchVolume: Math.round(rand(1000, 120000)),
     competition: pick(["low", "medium", "high"] as const),
     cpc: parseFloat(rand(0.35, 8.50).toFixed(2)),
@@ -173,16 +290,20 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
+  app.get("/api/categories", (_req, res) => {
+    res.json({ categories: AVAILABLE_CATEGORIES });
+  });
+
   app.post("/api/pipeline/step/:stepNum", async (req, res) => {
     const stepNum = parseInt(req.params.stepNum);
-    const { previousData } = req.body;
+    const { previousData, category } = req.body;
 
     await delay(rand(800, 1800));
 
     try {
       switch (stepNum) {
         case 1: {
-          const keywords = generateKeywords();
+          const keywords = generateKeywords(category || "Electronics");
           res.json({ keywords });
           break;
         }

@@ -1,11 +1,12 @@
 import { useState, useCallback, useRef } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Search,
   DollarSign,
@@ -16,13 +17,13 @@ import {
   RotateCcw,
   ChevronRight,
   Zap,
-  Bot,
+  Sparkles,
   CheckCircle2,
   Loader2,
   Circle,
   AlertCircle,
+  Tag,
 } from "lucide-react";
-import { SiAmazon } from "react-icons/si";
 import { KeywordResearchView } from "@/components/keyword-research";
 import { BudgetPlannerView } from "@/components/budget-planner";
 import { MlOptimizerView } from "@/components/ml-optimizer";
@@ -71,16 +72,23 @@ export default function Home() {
   const [pipeline, setPipeline] = useState<PipelineState>(initialPipelineState);
   const [activeTab, setActiveTab] = useState("overview");
   const [isRunning, setIsRunning] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("Electronics");
   const abortRef = useRef(false);
 
+  const { data: categoriesData } = useQuery<{ categories: string[] }>({
+    queryKey: ["/api/categories"],
+  });
+
+  const categories = categoriesData?.categories || [];
+
   const stepMutation = useMutation({
-    mutationFn: async ({ stepNum, previousData }: { stepNum: number; previousData: Record<string, unknown> }) => {
-      const res = await apiRequest("POST", `/api/pipeline/step/${stepNum}`, { previousData });
+    mutationFn: async ({ stepNum, previousData, category }: { stepNum: number; previousData: Record<string, unknown>; category: string }) => {
+      const res = await apiRequest("POST", `/api/pipeline/step/${stepNum}`, { previousData, category });
       return await res.json();
     },
   });
 
-  const runStep = useCallback(async (stepNum: number, prevState: PipelineState): Promise<PipelineState> => {
+  const runStep = useCallback(async (stepNum: number, prevState: PipelineState, category: string): Promise<PipelineState> => {
     if (abortRef.current) return prevState;
 
     setPipeline(prev => ({
@@ -106,6 +114,7 @@ export default function Home() {
     try {
       const data = await stepMutation.mutateAsync({
         stepNum,
+        category,
         previousData: {
           keywords: prevState.keywords,
           budgetAllocations: prevState.budgetAllocations,
@@ -159,16 +168,15 @@ export default function Home() {
     try {
       for (let i = 1; i <= 5; i++) {
         if (abortRef.current) break;
-        state = await runStep(i, state);
+        state = await runStep(i, state, selectedCategory);
         setActiveTab(tabMap[i] || "overview");
         if (i < 5) await new Promise(r => setTimeout(r, 400));
       }
     } catch {
-      // step error already handled in runStep
     } finally {
       setIsRunning(false);
     }
-  }, [runStep]);
+  }, [runStep, selectedCategory]);
 
   const resetPipeline = useCallback(() => {
     abortRef.current = true;
@@ -186,18 +194,27 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary text-primary-foreground">
-              <Bot className="w-5 h-5" />
+              <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-base font-semibold leading-tight" data-testid="text-app-title">Strands Agent Pipeline</h1>
+              <h1 className="text-base font-semibold leading-tight" data-testid="text-app-title">Intelligent Marketer</h1>
               <p className="text-xs text-muted-foreground leading-tight">Amazon Ads Performance Optimizer</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="gap-1">
-              <SiAmazon className="w-3 h-3" />
-              <span>AWS Strands SDK</span>
-            </Badge>
+            <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={isRunning}>
+              <SelectTrigger className="w-[180px]" data-testid="select-category">
+                <Tag className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map(cat => (
+                  <SelectItem key={cat} value={cat} data-testid={`select-item-${cat.toLowerCase().replace(/[^a-z]/g, "-")}`}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {!isRunning ? (
               <Button onClick={runPipeline} data-testid="button-run-pipeline">
                 <Play className="w-4 h-4" />
@@ -256,7 +273,10 @@ export default function Home() {
         {isRunning && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-4">
-              <p className="text-sm text-muted-foreground">Pipeline Progress</p>
+              <p className="text-sm text-muted-foreground">
+                Pipeline Progress
+                <Badge variant="outline" className="ml-2 text-xs">{selectedCategory}</Badge>
+              </p>
               <p className="text-sm font-medium">{completedSteps}/5 steps</p>
             </div>
             <Progress value={overallProgress} className="h-2" />
@@ -292,7 +312,14 @@ export default function Home() {
           </TabsList>
 
           <TabsContent value="overview">
-            <OverviewPanel pipeline={pipeline} isRunning={isRunning} onRun={runPipeline} />
+            <OverviewPanel
+              pipeline={pipeline}
+              isRunning={isRunning}
+              selectedCategory={selectedCategory}
+              categories={categories}
+              onCategoryChange={setSelectedCategory}
+              onRun={runPipeline}
+            />
           </TabsContent>
           <TabsContent value="keywords">
             <KeywordResearchView keywords={pipeline.keywords} />
@@ -315,25 +342,57 @@ export default function Home() {
   );
 }
 
-function OverviewPanel({ pipeline, isRunning, onRun }: { pipeline: PipelineState; isRunning: boolean; onRun: () => void }) {
+function OverviewPanel({
+  pipeline,
+  isRunning,
+  selectedCategory,
+  categories,
+  onCategoryChange,
+  onRun,
+}: {
+  pipeline: PipelineState;
+  isRunning: boolean;
+  selectedCategory: string;
+  categories: string[];
+  onCategoryChange: (cat: string) => void;
+  onRun: () => void;
+}) {
   const hasRun = pipeline.status.some(s => s.status !== "pending");
 
   if (!hasRun) {
     return (
       <Card>
         <CardContent className="p-8">
-          <div className="text-center max-w-lg mx-auto space-y-4">
+          <div className="text-center max-w-lg mx-auto space-y-5">
             <div className="flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mx-auto">
-              <Bot className="w-8 h-8 text-primary" />
+              <Sparkles className="w-8 h-8 text-primary" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold" data-testid="text-overview-title">Agentic Workflow Demo</h2>
+              <h2 className="text-xl font-semibold" data-testid="text-overview-title">Intelligent Marketer</h2>
               <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-overview-description">
-                This prototype demonstrates the AWS Strands SDK orchestrating a five-step agentic pipeline
-                for Amazon Ads performance marketing. Each agent handles a specialized task, passing its
-                output to the next in the chain.
+                An AI-powered five-step pipeline for Amazon Ads performance marketing.
+                Select a product category, then launch the pipeline to watch each agent
+                analyze, plan, optimize, and consolidate your ad strategy.
               </p>
             </div>
+
+            <div className="flex flex-col items-center gap-3">
+              <label className="text-sm font-medium">Choose a product category</label>
+              <Select value={selectedCategory} onValueChange={onCategoryChange}>
+                <SelectTrigger className="w-[220px]" data-testid="select-category-overview">
+                  <Tag className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" />
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map(cat => (
+                    <SelectItem key={cat} value={cat} data-testid={`select-item-overview-${cat.toLowerCase().replace(/[^a-z]/g, "-")}`}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-3 text-left">
               {STEPS.map((step, i) => (
                 <div key={i} className="flex items-start gap-3" data-testid={`text-step-info-${i + 1}`}>
@@ -347,7 +406,7 @@ function OverviewPanel({ pipeline, isRunning, onRun }: { pipeline: PipelineState
                 </div>
               ))}
             </div>
-            <Button onClick={onRun} className="mt-4" data-testid="button-launch-pipeline">
+            <Button onClick={onRun} className="mt-2" data-testid="button-launch-pipeline">
               <Play className="w-4 h-4" />
               Launch Pipeline
             </Button>
@@ -361,7 +420,13 @@ function OverviewPanel({ pipeline, isRunning, onRun }: { pipeline: PipelineState
     <Card>
       <CardContent className="p-6">
         <div className="space-y-4">
-          <h3 className="text-base font-semibold" data-testid="text-execution-log-title">Agent Execution Log</h3>
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <h3 className="text-base font-semibold" data-testid="text-execution-log-title">Agent Execution Log</h3>
+            <Badge variant="outline" className="gap-1">
+              <Tag className="w-3 h-3" />
+              {selectedCategory}
+            </Badge>
+          </div>
           <div className="space-y-3">
             {pipeline.status.map((step, i) => (
               <div key={i} className="flex items-center gap-3" data-testid={`row-execution-step-${i + 1}`}>
