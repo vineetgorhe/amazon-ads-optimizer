@@ -21,7 +21,7 @@ function CompetitionBadge({ level }: { level: string }) {
 }
 
 export function KeywordResearchView({ keywords }: { keywords: Keyword[] }) {
-  const categories = [...new Set(keywords.map(k => k.category))];
+  const categories = Array.from(new Set(keywords.map(k => k.category)));
   const avgCpc = keywords.reduce((sum, k) => sum + k.cpc, 0) / keywords.length;
   const avgVolume = keywords.reduce((sum, k) => sum + k.searchVolume, 0) / keywords.length;
   const trendingUp = keywords.filter(k => k.trendDirection === "up").length;
